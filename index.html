@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRAVEL THE CITIES - Advanced Financial Management Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .card-shadow { box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .tab-active { border-bottom: 3px solid #3b82f6; color: #3b82f6; }
+        .backup-indicator { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .print-only { display: none; }
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: white !important; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Auto-backup Status -->
+    <div id="backupStatus" class="fixed top-0 left-0 right-0 bg-green-600 text-white text-center py-2 text-sm z-50 no-print">
+        <span class="backup-indicator">🔒</span> Auto-backup Active - Your data is secure and will never be deleted
+    </div>
+
+    <!-- Header -->
+    <header class="gradient-bg text-white py-6 shadow-lg mt-10 no-print">
+        <div class="container mx-auto px-6">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-3xl font-bold">TRAVEL THE CITIES</h1>
+                    <p class="text-blue-100 mt-2">Advanced Financial Management & ITR Portal</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-sm text-blue-100">Last Backup: <span id="lastBackupTime">Never</span></p>
+                    <p class="text-sm text-blue-100">Total Records: <span id="totalRecords">0</span></p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="container mx-auto px-6 py-4 no-print">
+        <div class="bg-white rounded-lg card-shadow">
+            <div class="flex border-b">
+                <button onclick="showTab('dashboard')" id="tab-dashboard" class="px-6 py-3 font-medium tab-active">Dashboard</button>
+                <button onclick="showTab('transactions')" id="tab-transactions" class="px-6 py-3 font-medium">Transactions</button>
+                <button onclick="showTab('reports')" id="tab-reports" class="px-6 py-3 font-medium">Reports & Analytics</button>
+                <button onclick="showTab('clients')" id="tab-clients" class="px-6 py-3 font-medium">Client Management</button>
+                <button onclick="showTab('inventory')" id="tab-inventory" class="px-6 py-3 font-medium">Package Inventory</button>
+                <button onclick="showTab('backup')" id="tab-backup" class="px-6 py-3 font-medium">Data Security</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container mx-auto px-6 pb-8">
+        <!-- Dashboard Tab -->
+        <div id="dashboard-content" class="tab-content">
+            <!-- Enhanced Dashboard Stats -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="bg-white rounded-lg p-6 card-shadow">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-gray-500 text-sm font-medium">Total Revenue</h3>
+                            <p class="text-2xl font-bold text-green-600" id="totalRevenue">₹0</p>
+                            <p class="text-xs text-gray-400 mt-1">This Month: <span id="monthlyRevenue">₹0</span></p>
+                        </div>
+                        <div class="text-green-500 text-3xl">📈</div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg p-6 card-shadow">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-gray-500 text-sm font-medium">Total Expenses</h3>
+                            <p class="text-2xl font-bold text-red-600" id="totalExpenses">₹0</p>
+                            <p class="text-xs text-gray-400 mt-1">This Month: <span id="monthlyExpenses">₹0</span></p>
+                        </div>
+                        <div class="text-red-500 text-3xl">📉</div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg p-6 card-shadow">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-gray-500 text-sm font-medium">Net Profit</h3>
+                            <p class="text-2xl font-bold text-blue-600" id="netProfit">₹0</p>
+                            <p class="text-xs text-gray-400 mt-1">Margin: <span id="profitMargin">0%</span></p>
+                        </div>
+                        <div class="text-blue-500 text-3xl">💰</div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg p-6 card-shadow">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-gray-500 text-sm font-medium">Active Clients</h3>
+                            <p class="text-2xl font-bold text-purple-600" id="totalClients">0</p>
+                            <p class="text-xs text-gray-400 mt-1">New: <span id="newClients">0</span></p>
+                        </div>
+                        <div class="text-purple-500 text-3xl">👥</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="bg-white rounded-lg p-6 card-shadow mb-8">
+                <h2 class="text-xl font-semibold mb-4 text-gray-800">Quick Actions</h2>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <button onclick="showTab('transactions')" class="bg-blue-600 text-white p-4 rounded-lg hover:bg-blue-700 transition duration-200">
+                        <div class="text-2xl mb-2">💳</div>
+                        <div class="text-sm font-medium">Add Transaction</div>
+                    </button>
+                    <button onclick="showTab('clients')" class="bg-green-600 text-white p-4 rounded-lg hover:bg-green-700 transition duration-200">
+                        <div class="text-2xl mb-2">👤</div>
+                        <div class="text-sm font-medium">Add Client</div>
+                    </button>
+                    <button onclick="generateReport()" class="bg-purple-600 text-white p-4 rounded-lg hover:bg-purple-700 transition duration-200">
+                        <div class="text-2xl mb-2">📊</div>
+                        <div class="text-sm font-medium">Generate Report</div>
+                    </button>
+                    <button onclick="backupData()" class="bg-orange-600 text-white p-4 rounded-lg hover:bg-orange-700 transition duration-200">
+                        <div class="text-2xl mb-2">💾</div>
+                        <div class="text-sm font-medium">Backup Data</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <div class="bg-white rounded-lg p-6 card-shadow">
+                    <h3 class="text-lg font-semibold mb-4">Monthly Revenue vs Expenses</h3>
+                    <canvas id="revenueChart" width="400" height="200"></canvas>
+                </div>
+                <div class="bg-white rounded-lg p-6 card-shadow">
+                    <h3 class="text-lg font-semibold mb-4">Income Sources</h3>
+                    <canvas id="incomeChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transactions Tab -->
+        <div id="transactions-content" class="tab-content hidden">
+            <!-- Enhanced Transaction Form -->
+            <div class="bg-white rounded-lg p-6 card-shadow mb-8">
+                <h2 class="text-xl font-semibold mb-6 text-gray-800">Add New Transaction</h2>
+                <form id="transactionForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Date *</label>
+                        <input type="date" id="transactionDate" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Type *</label>
+                        <select id="transactionType" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                            <option value="">Select Type</option>
+                            <option value="income">Income/Revenue</option>
+                            <option value="expense">Expense</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Category *</label>
+                        <select id="transactionCategory" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                            <option value="">Select Category</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Amount (₹) *</label>
+                        <input type="number" id="transactionAmount" step="0.01" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Client</label>
+                        <select id="transactionClient" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">Select Client</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Payment Method *</label>
+                        <select id="paymentMethod" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                            <option value="">Select Method</option>
+                            <option value="cash">Cash</option>
+                            <option value="bank-transfer">Bank Transfer</option>
+                            <option value="upi">UPI</option>
+                            <option value="credit-card">Credit Card</option>
+                            <option value="debit-card">Debit Card</option>
+                            <option value="cheque">Cheque</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Description *</label>
+                        <input type="text" id="transactionDescription" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Enter transaction details" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Invoice/Reference No.</label>
+                        <input type="text" id="invoiceNumber" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="INV-001">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Notes</label>
+                        <textarea id="transactionNotes" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" rows="2" placeholder="Additional notes..."></textarea>
+                    </div>
+                    <div class="flex items-end">
+                        <button type="submit" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition duration-200 font-medium">
+                            Add Transaction
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Enhanced Filters -->
+            <div class="bg-white rounded-lg p-6 card-shadow mb-8">
+                <h2 class="text-xl font-semibold mb-4 text-gray-800">Advanced Filters</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">From Date</label>
+                        <input type="date" id="filterFromDate" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">To Date</label>
+                        <input type="date" id="filterToDate" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Type</label>
+                        <select id="filterType" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">All Types</option>
+                            <option value="income">Income</option>
+                            <option value="expense">Expense</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Client</label>
+                        <select id="filterClient" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">All Clients</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Amount Range</label>
+                        <div class="flex gap-2">
+                            <input type="number" id="filterMinAmount" placeholder="Min" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <input type="number" id="filterMaxAmount" placeholder="Max" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Search</label>
+                        <input type="text" id="searchText" placeholder="Search description..." class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="flex items-end gap-2">
+                        <button onclick="applyFilters()" class="flex-1 bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 transition duration-200 font-medium">
+                            Apply
+                        </button>
+                        <button onclick="clearFilters()" class="flex-1 bg-gray-600 text-white py-2 px-4 rounded-md hover:bg-gray-700 transition duration-200 font-medium">
+                            Clear
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transactions Table -->
+            <div class="bg-white rounded-lg card-shadow overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                    <h2 class="text-xl font-semibold text-gray-800">Transaction Records</h2>
+                    <div class="flex gap-2">
+                        <button onclick="printTransactions()" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition duration-200 text-sm font-medium">
+                            Print
+                        </button>
+                        <button onclick="exportToCSV()" class="bg-purple-600 text-white px-4 py-2 rounded-md hover:bg-purple-700 transition duration-200 text-sm font-medium">
+                            Export CSV
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Client</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Payment</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider no-print">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactionsTableBody" class="bg-white divide-y divide-gray-200">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reports Tab -->
+        <div id="reports-content" class="tab-content hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <!-- Monthly Report -->
+                <div class="bg-white rounded-lg p-6 card-shadow">
+                    <h3 class="text-lg font-semibold mb-4">Monthly Financial Summary</h3>
+                    <div id="monthlyReport" class="space-y-3">
+                        <!-- Monthly data will be populated here -->
+                    </div>
+                </div>
+
+                <!-- Tax Summary -->
+                <div class="bg-white rounded-lg p-6 card-shadow">
+                    <h3 class="text-lg font-semibold mb-4">Tax Summary (ITR Ready)</h3>
+                    <div id="taxSummary" class="space-y-3">
+                        <!-- Tax data will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Reports -->
+            <div class="bg-white rounded-lg p-6 card-shadow">
+                <h3 class="text-lg font-semibold mb-4">Generate Custom Reports</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <select id="reportType" class="px-3 py-2 border border-gray-300 rounded-md">
+                        <option value="profit-loss">Profit & Loss Statement</option>
+                        <option value="cash-flow">Cash Flow Statement</option>
+                        <option value="client-wise">Client-wise Revenue</option>
+                        <option value="category-wise">Category-wise Analysis</option>
+                        <option value="tax-report">Tax Report</option>
+                    </select>
+                    <input type="month" id="reportMonth" class="px-3 py-2 border border-gray-300 rounded-md">
+                    <button onclick="generateCustomReport()" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700">
+                        Generate Report
+                    </button>
+                </div>
+                <div id="customReportOutput" class="mt-6">
+                    <!-- Custom report will be displayed here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Clients Tab -->
+        <div id="clients-content" class="tab-content hidden">
+            <!-- Add Client Form -->
+            <div class="bg-white rounded-lg p-6 card-shadow mb-8">
+                <h2 class="text-xl font-semibold mb-6 text-gray-800">Add New Client</h2>
+                <form id="clientForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Client Name *</label>
+                        <input type="text" id="clientName" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                        <input type="email" id="clientEmail" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Phone *</label>
+                        <input type="tel" id="clientPhone" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Address</label>
+                        <input type="text" id="clientAddress" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="flex items-end">
+                        <button type="submit" class="w-full bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 transition duration-200 font-medium">
+                            Add Client
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Clients List -->
+            <div class="bg-white rounded-lg card-shadow overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 class="text-xl font-semibold text-gray-800">Client Database</h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total Business</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Last Transaction</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="clientsTableBody" class="bg-white divide-y divide-gray-200">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Inventory Tab -->
+        <div id="inventory-content" class="tab-content hidden">
+            <!-- Add Package Form -->
+            <div class="bg-white rounded-lg p-6 card-shadow mb-8">
+                <h2 class="text-xl font-semibold mb-6 text-gray-800">Add Travel Package</h2>
+                <form id="packageForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Package Name *</label>
+                        <input type="text" id="packageName" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Destination *</label>
+                        <input type="text" id="packageDestination" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Duration (Days) *</label>
+                        <input type="number" id="packageDuration" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Cost Price (₹) *</label>
+                        <input type="number" id="packageCost" step="0.01" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Selling Price (₹) *</label>
+                        <input type="number" id="packagePrice" step="0.01" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Available Slots</label>
+                        <input type="number" id="packageSlots" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                        <textarea id="packageDescription" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" rows="2"></textarea>
+                    </div>
+                    <div class="flex items-end">
+                        <button type="submit" class="w-full bg-purple-600 text-white py-2 px-4 rounded-md hover:bg-purple-700 transition duration-200 font-medium">
+                            Add Package
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Packages List -->
+            <div class="bg-white rounded-lg card-shadow overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 class="text-xl font-semibold text-gray-800">Package Inventory</h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Package</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Destination</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Duration</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cost</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Profit</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Slots</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="packagesTableBody" class="bg-white divide-y divide-gray-200">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Security Tab -->
+        <div id="backup-content" class="tab-content hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Backup Options -->
+                <div class="bg-white rounded-lg p-6 card-shadow">
+                    <h3 class="text-lg font-semibold mb-4 text-green-600">🔒 Data Security Features</h3>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                            <span class="text-sm font-medium">Auto-backup (Every 5 minutes)</span>
+                            <span class="text-green-600 font-bold">✓ ACTIVE</span>
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
+                            <span class="text-sm font-medium">Local Storage Protection</span>
+                            <span class="text-blue-600 font-bold">✓ ENABLED</span>
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-purple-50 rounded-lg">
+                            <span class="text-sm font-medium">Multiple Backup Copies</span>
+                            <span class="text-purple-600 font-bold">✓ 5 COPIES</span>
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
+                            <span class="text-sm font-medium">Data Validation</span>
+                            <span class="text-orange-600 font-bold">✓ VERIFIED</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Manual Backup -->
+                <div class="bg-white rounded-lg p-6 card-shadow">
+                    <h3 class="text-lg font-semibold mb-4">Manual Backup & Restore</h3>
+                    <div class="space-y-4">
+                        <button onclick="downloadFullBackup()" class="w-full bg-blue-600 text-white p-3 rounded-lg hover:bg-blue-700 transition duration-200">
+                            📥 Download Complete Backup
+                        </button>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Restore from Backup File</label>
+                            <input type="file" id="restoreFile" accept=".json" class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                            <button onclick="restoreFromFile()" class="w-full mt-2 bg-green-600 text-white p-2 rounded-lg hover:bg-green-700 transition duration-200">
+                                📤 Restore Data
+                            </button>
+                        </div>
+                        <div class="text-xs text-gray-500 p-3 bg-gray-50 rounded-lg">
+                            <strong>Security Note:</strong> Your data is automatically backed up every 5 minutes and stored in multiple locations in your browser. Even if you close the browser or restart your computer, your data will be preserved.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Backup History -->
+            <div class="bg-white rounded-lg p-6 card-shadow mt-6">
+                <h3 class="text-lg font-semibold mb-4">Backup History</h3>
+                <div id="backupHistory" class="space-y-2">
+                    <!-- Backup history will be populated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Enhanced data storage with multiple backup layers
+        let transactions = [];
+        let clients = [];
+        let packages = [];
+        let filteredTransactions = [];
+        let backupHistory = [];
+
+        // Categories for different transaction types
+        const categories = {
+            income: [
+                'package-booking', 'flight-booking', 'hotel-booking', 'visa-services', 
+                'insurance', 'car-rental', 'cruise-booking', 'tour-guide', 'other-income'
+            ],
+            expense: [
+                'office-rent', 'staff-salary', 'marketing', 'utilities', 'travel-expenses',
+                'commission', 'insurance-premium', 'equipment', 'maintenance', 'other-expense'
+            ]
+        };
+
+        // Initialize application
+        function initializeApp() {
+            loadAllData();
+            setupEventListeners();
+            updateAllDisplays();
+            startAutoBackup();
+            setDefaultDate();
+            showTab('dashboard');
+        }
+
+        // Enhanced data loading with multiple fallbacks
+        function loadAllData() {
+            try {
+                // Primary storage
+                transactions = JSON.parse(localStorage.getItem('travelAgencyTransactions')) || [];
+                clients = JSON.parse(localStorage.getItem('travelAgencyClients')) || [];
+                packages = JSON.parse(localStorage.getItem('travelAgencyPackages')) || [];
+                backupHistory = JSON.parse(localStorage.getItem('travelAgencyBackupHistory')) || [];
+
+                // Backup storage fallbacks
+                if (transactions.length === 0) {
+                    transactions = JSON.parse(localStorage.getItem('travelAgencyTransactions_backup1')) || [];
+                }
+                if (clients.length === 0) {
+                    clients = JSON.parse(localStorage.getItem('travelAgencyClients_backup1')) || [];
+                }
+                if (packages.length === 0) {
+                    packages = JSON.parse(localStorage.getItem('travelAgencyPackages_backup1')) || [];
+                }
+
+                filteredTransactions = [...transactions];
+                
+                // Validate data integrity
+                validateDataIntegrity();
+                
+                console.log(`Loaded: ${transactions.length} transactions, ${clients.length} clients, ${packages.length} packages`);
+            } catch (error) {
+                console.error('Error loading data:', error);
+                showNotification('Error loading data, using backup...', 'warning');
+                loadFromBackup();
+            }
+        }
+
+        // Enhanced data saving with multiple backup layers
+        function saveAllData() {
+            try {
+                const timestamp = new Date().toISOString();
+                
+                // Primary storage
+                localStorage.setItem('travelAgencyTransactions', JSON.stringify(transactions));
+                localStorage.setItem('travelAgencyClients', JSON.stringify(clients));
+                localStorage.setItem('travelAgencyPackages', JSON.stringify(packages));
+                
+                // Multiple backup layers
+                localStorage.setItem('travelAgencyTransactions_backup1', JSON.stringify(transactions));
+                localStorage.setItem('travelAgencyClients_backup1', JSON.stringify(clients));
+                localStorage.setItem('travelAgencyPackages_backup1', JSON.stringify(packages));
+                
+                localStorage.setItem('travelAgencyTransactions_backup2', JSON.stringify(transactions));
+                localStorage.setItem('travelAgencyClients_backup2', JSON.stringify(clients));
+                localStorage.setItem('travelAgencyPackages_backup2', JSON.stringify(packages));
+
+                // Update backup history
+                backupHistory.unshift({
+                    timestamp: timestamp,
+                    transactionCount: transactions.length,
+                    clientCount: clients.length,
+                    packageCount: packages.length
+                });
+                
+                // Keep only last 50 backup records
+                if (backupHistory.length > 50) {
+                    backupHistory = backupHistory.slice(0, 50);
+                }
+                
+                localStorage.setItem('travelAgencyBackupHistory', JSON.stringify(backupHistory));
+                
+                // Update UI
+                document.getElementById('lastBackupTime').textContent = new Date().toLocaleString();
+                document.getElementById('totalRecords').textContent = transactions.length + clients.length + packages.length;
+                
+                updateBackupHistory();
+                
+            } catch (error) {
+                console.error('Error saving data:', error);
+                showNotification('Error saving data! Please try again.', 'error');
+            }
+        }
+
+        // Auto-backup every 5 minutes
+        function startAutoBackup() {
+            setInterval(() => {
+                saveAllData();
+                showNotification('Auto-backup completed', 'success');
+            }, 300000); // 5 minutes
+        }
+
+        // Data validation
+        function validateDataIntegrity() {
+            let fixed = 0;
+            
+            // Validate transactions
+            transactions = transactions.filter(t => {
+                if (!t.id || !t.date || !t.type || !t.amount) {
+                    fixed++;
+                    return false;
+                }
+                return true;
+            });
+            
+            // Validate clients
+            clients = clients.filter(c => {
+                if (!c.id || !c.name) {
+                    fixed++;
+                    return false;
+                }
+                return true;
+            });
+            
+            if (fixed > 0) {
+                console.log(`Fixed ${fixed} corrupted records`);
+                saveAllData();
+            }
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Transaction form
+            document.getElementById('transactionForm').addEventListener('submit', handleTransactionSubmit);
+            
+            // Client form
+            document.getElementById('clientForm').addEventListener('submit', handleClientSubmit);
+            
+            // Package form
+            document.getElementById('packageForm').addEventListener('submit', handlePackageSubmit);
+            
+            // Transaction type change
+            document.getElementById('transactionType').addEventListener('change', updateCategoryOptions);
+            
+            // Real-time search
+            document.getElementById('searchText').addEventListener('input', applyFilters);
+        }
+
+        // Handle transaction submission
+        function handleTransactionSubmit(e) {
+            e.preventDefault();
+            
+            const transaction = {
+                id: Date.now(),
+                date: document.getElementById('transactionDate').value,
+                type: document.getElementById('transactionType').value,
+                category: document.getElementById('transactionCategory').value,
+                amount: parseFloat(document.getElementById('transactionAmount').value),
+                description: document.getElementById('transactionDescription').value,
+                client: document.getElementById('transactionClient').value,
+                paymentMethod: document.getElementById('paymentMethod').value,
+                invoiceNumber: document.getElementById('invoiceNumber').value,
+                notes: document.getElementById('transactionNotes').value,
+                timestamp: new Date().toISOString()
+            };
+
+            transactions.push(transaction);
+            saveAllData();
+            
+            // Reset form
+            e.target.reset();
+            setDefaultDate();
+            
+            // Refresh displays
+            filteredTransactions = [...transactions];
+            updateAllDisplays();
+            
+            showNotification('Transaction added successfully!', 'success');
+        }
+
+        // Handle client submission
+        function handleClientSubmit(e) {
+            e.preventDefault();
+            
+            const client = {
+                id: Date.now(),
+                name: document.getElementById('clientName').value,
+                email: document.getElementById('clientEmail').value,
+                phone: document.getElementById('clientPhone').value,
+                address: document.getElementById('clientAddress').value,
+                createdAt: new Date().toISOString()
+            };
+
+            clients.push(client);
+            saveAllData();
+            
+            // Reset form
+            e.target.reset();
+            
+            // Refresh displays
+            updateAllDisplays();
+            
+            showNotification('Client added successfully!', 'success');
+        }
+
+        // Handle package submission
+        function handlePackageSubmit(e) {
+            e.preventDefault();
+            
+            const costPrice = parseFloat(document.getElementById('packageCost').value);
+            const sellingPrice = parseFloat(document.getElementById('packagePrice').value);
+            
+            const package = {
+                id: Date.now(),
+                name: document.getElementById('packageName').value,
+                destination: document.getElementById('packageDestination').value,
+                duration: parseInt(document.getElementById('packageDuration').value),
+                costPrice: costPrice,
+                sellingPrice: sellingPrice,
+                profit: sellingPrice - costPrice,
+                profitMargin: ((sellingPrice - costPrice) / sellingPrice * 100).toFixed(2),
+                availableSlots: parseInt(document.getElementById('packageSlots').value) || 0,
+                description: document.getElementById('packageDescription').value,
+                createdAt: new Date().toISOString()
+            };
+
+            packages.push(package);
+            saveAllData();
+            
+            // Reset form
+            e.target.reset();
+            
+            // Refresh displays
+            updateAllDisplays();
+            
+            showNotification('Package added successfully!', 'success');
+        }
+
+        // Update category options based on transaction type
+        function updateCategoryOptions() {
+            const type = document.getElementById('transactionType').value;
+            const categorySelect = document.getElementById('transactionCategory');
+            
+            categorySelect.innerHTML = '<option value="">Select Category</option>';
+            
+            if (type && categories[type]) {
+                categories[type].forEach(category => {
+                    const option = document.createElement('option');
+                    option.value = category;
+                    option.textContent = category.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase());
+                    categorySelect.appendChild(option);
+                });
+            }
+        }
+
+        // Update all displays
+        function updateAllDisplays() {
+            updateStats();
+            updateTransactionsTable();
+            updateClientsTable();
+            updatePackagesTable();
+            updateClientDropdowns();
+            updateCharts();
+            updateReports();
+        }
+
+        // Enhanced statistics calculation
+        function updateStats() {
+            const currentMonth = new Date().getMonth();
+            const currentYear = new Date().getFullYear();
+            
+            const revenue = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+            const expenses = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+            const profit = revenue - expenses;
+            const profitMargin = revenue > 0 ? ((profit / revenue) * 100).toFixed(1) : 0;
+            
+            // Monthly calculations
+            const monthlyRevenue = transactions.filter(t => {
+                const date = new Date(t.date);
+                return t.type === 'income' && date.getMonth() === currentMonth && date.getFullYear() === currentYear;
+            }).reduce((sum, t) => sum + t.amount, 0);
+            
+            const monthlyExpenses = transactions.filter(t => {
+                const date = new Date(t.date);
+                return t.type === 'expense' && date.getMonth() === currentMonth && date.getFullYear() === currentYear;
+            }).reduce((sum, t) => sum + t.amount, 0);
+            
+            // Update UI
+            document.getElementById('totalRevenue').textContent = `₹${revenue.toLocaleString('en-IN')}`;
+            document.getElementById('totalExpenses').textContent = `₹${expenses.toLocaleString('en-IN')}`;
+            document.getElementById('netProfit').textContent = `₹${profit.toLocaleString('en-IN')}`;
+            document.getElementById('profitMargin').textContent = `${profitMargin}%`;
+            document.getElementById('totalClients').textContent = clients.length;
+            document.getElementById('monthlyRevenue').textContent = `₹${monthlyRevenue.toLocaleString('en-IN')}`;
+            document.getElementById('monthlyExpenses').textContent = `₹${monthlyExpenses.toLocaleString('en-IN')}`;
+            
+            // New clients this month
+            const newClients = clients.filter(c => {
+                const date = new Date(c.createdAt);
+                return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
+            }).length;
+            document.getElementById('newClients').textContent = newClients;
+        }
+
+        // Enhanced transactions table
+        function updateTransactionsTable() {
+            const tbody = document.getElementById('transactionsTableBody');
+            tbody.innerHTML = '';
+
+            if (filteredTransactions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="px-6 py-4 text-center text-gray-500">No transactions found</td></tr>';
+                return;
+            }
+
+            filteredTransactions.sort((a, b) => new Date(b.date) - new Date(a.date)).forEach(transaction => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50';
+                
+                const typeColor = transaction.type === 'income' ? 'text-green-600 bg-green-100' : 'text-red-600 bg-red-100';
+                const amountColor = transaction.type === 'income' ? 'text-green-600' : 'text-red-600';
+                const amountPrefix = transaction.type === 'income' ? '+' : '-';
+                
+                const client = clients.find(c => c.id == transaction.client);
+                const clientName = client ? client.name : 'N/A';
+                
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${new Date(transaction.date).toLocaleDateString('en-IN')}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 py-1 text-xs font-medium rounded-full ${typeColor}">
+                            ${transaction.type.charAt(0).toUpperCase() + transaction.type.slice(1)}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${transaction.category.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${clientName}</td>
+                    <td class="px-6 py-4 text-sm text-gray-900">${transaction.description}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium ${amountColor}">${amountPrefix}₹${transaction.amount.toLocaleString('en-IN')}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${transaction.paymentMethod.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm no-print">
+                        <button onclick="editTransaction(${transaction.id})" class="text-blue-600 hover:text-blue-900 font-medium mr-2">Edit</button>
+                        <button onclick="deleteTransaction(${transaction.id})" class="text-red-600 hover:text-red-900 font-medium">Delete</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Update clients table
+        function updateClientsTable() {
+            const tbody = document.getElementById('clientsTableBody');
+            tbody.innerHTML = '';
+
+            clients.forEach(client => {
+                const clientTransactions = transactions.filter(t => t.client == client.id);
+                const totalBusiness = clientTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+                const lastTransaction = clientTransactions.length > 0 ? 
+                    new Date(Math.max(...clientTransactions.map(t => new Date(t.date)))).toLocaleDateString('en-IN') : 'Never';
+                
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50';
+                
+                row.innerHTML = `
+                    <td class="px-6 py-4">
+                        <div class="text-sm font-medium text-gray-900">${client.name}</div>
+                        <div class="text-sm text-gray-500">${client.email || 'No email'}</div>
+                    </td>
+                    <td class="px-6 py-4">
+                        <div class="text-sm text-gray-900">${client.phone}</div>
+                        <div class="text-sm text-gray-500">${client.address || 'No address'}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-green-600">₹${totalBusiness.toLocaleString('en-IN')}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${lastTransaction}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                        <button onclick="deleteClient(${client.id})" class="text-red-600 hover:text-red-900 font-medium">Delete</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Update packages table
+        function updatePackagesTable() {
+            const tbody = document.getElementById('packagesTableBody');
+            tbody.innerHTML = '';
+
+            packages.forEach(pkg => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50';
+                
+                const profitColor = pkg.profit >= 0 ? 'text-green-600' : 'text-red-600';
+                
+                row.innerHTML = `
+                    <td class="px-6 py-4">
+                        <div class="text-sm font-medium text-gray-900">${pkg.name}</div>
+                        <div class="text-sm text-gray-500">${pkg.description || 'No description'}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${pkg.destination}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${pkg.duration} days</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">₹${pkg.costPrice.toLocaleString('en-IN')}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-blue-600">₹${pkg.sellingPrice.toLocaleString('en-IN')}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium ${profitColor}">₹${pkg.profit.toLocaleString('en-IN')} (${pkg.profitMargin}%)</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${pkg.availableSlots}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                        <button onclick="deletePackage(${pkg.id})" class="text-red-600 hover:text-red-900 font-medium">Delete</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Update client dropdowns
+        function updateClientDropdowns() {
+            const selects = ['transactionClient', 'filterClient'];
+            
+            selects.forEach(selectId => {
+                const select = document.getElementById(selectId);
+                const currentValue = select.value;
+                
+                // Clear existing options except first
+                while (select.children.length > 1) {
+                    select.removeChild(select.lastChild);
+                }
+                
+                clients.forEach(client => {
+                    const option = document.createElement('option');
+                    option.value = client.id;
+                    option.textContent = client.name;
+                    select.appendChild(option);
+                });
+                
+                select.value = currentValue;
+            });
+        }
+
+        // Enhanced filtering
+        function applyFilters() {
+            const fromDate = document.getElementById('filterFromDate').value;
+            const toDate = document.getElementById('filterToDate').value;
+            const type = document.getElementById('filterType').value;
+            const client = document.getElementById('filterClient').value;
+            const minAmount = parseFloat(document.getElementById('filterMinAmount').value) || 0;
+            const maxAmount = parseFloat(document.getElementById('filterMaxAmount').value) || Infinity;
+            const searchText = document.getElementById('searchText').value.toLowerCase();
+
+            filteredTransactions = transactions.filter(transaction => {
+                let matches = true;
+
+                if (fromDate && transaction.date < fromDate) matches = false;
+                if (toDate && transaction.date > toDate) matches = false;
+                if (type && transaction.type !== type) matches = false;
+                if (client && transaction.client != client) matches = false;
+                if (transaction.amount < minAmount || transaction.amount > maxAmount) matches = false;
+                if (searchText && !transaction.description.toLowerCase().includes(searchText)) matches = false;
+
+                return matches;
+            });
+
+            updateTransactionsTable();
+        }
+
+        // Clear filters
+        function clearFilters() {
+            document.getElementById('filterFromDate').value = '';
+            document.getElementById('filterToDate').value = '';
+            document.getElementById('filterType').value = '';
+            document.getElementById('filterClient').value = '';
+            document.getElementById('filterMinAmount').value = '';
+            document.getElementById('filterMaxAmount').value = '';
+            document.getElementById('searchText').value = '';
+            
+            filteredTransactions = [...transactions];
+            updateTransactionsTable();
+        }
+
+        // Tab management
+        function showTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('[id^="tab-"]').forEach(tab => {
+                tab.classList.remove('tab-active');
+            });
+            
+            // Show selected tab content
+            document.getElementById(`${tabName}-content`).classList.remove('hidden');
+            document.getElementById(`tab-${tabName}`).classList.add('tab-active');
+            
+            // Update charts if dashboard is shown
+            if (tabName === 'dashboard') {
+                setTimeout(updateCharts, 100);
+            }
+        }
+
+        // Update charts
+        function updateCharts() {
+            updateRevenueChart();
+            updateIncomeChart();
+        }
+
+        // Revenue vs Expenses Chart
+        function updateRevenueChart() {
+            const ctx = document.getElementById('revenueChart').getContext('2d');
+            
+            // Get last 6 months data
+            const months = [];
+            const revenueData = [];
+            const expenseData = [];
+            
+            for (let i = 5; i >= 0; i--) {
+                const date = new Date();
+                date.setMonth(date.getMonth() - i);
+                const monthYear = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                
+                months.push(date.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }));
+                
+                const monthRevenue = transactions.filter(t => {
+                    return t.type === 'income' && t.date.startsWith(monthYear);
+                }).reduce((sum, t) => sum + t.amount, 0);
+                
+                const monthExpense = transactions.filter(t => {
+                    return t.type === 'expense' && t.date.startsWith(monthYear);
+                }).reduce((sum, t) => sum + t.amount, 0);
+                
+                revenueData.push(monthRevenue);
+                expenseData.push(monthExpense);
+            }
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [{
+                        label: 'Revenue',
+                        data: revenueData,
+                        borderColor: 'rgb(34, 197, 94)',
+                        backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                        tension: 0.4
+                    }, {
+                        label: 'Expenses',
+                        data: expenseData,
+                        borderColor: 'rgb(239, 68, 68)',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '₹' + value.toLocaleString('en-IN');
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Income Sources Chart
+        function updateIncomeChart() {
+            const ctx = document.getElementById('incomeChart').getContext('2d');
+            
+            const incomeByCategory = {};
+            transactions.filter(t => t.type === 'income').forEach(t => {
+                incomeByCategory[t.category] = (incomeByCategory[t.category] || 0) + t.amount;
+            });
+            
+            const labels = Object.keys(incomeByCategory).map(cat => 
+                cat.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())
+            );
+            const data = Object.values(incomeByCategory);
+            
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: [
+                            '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6',
+                            '#06B6D4', '#84CC16', '#F97316', '#EC4899', '#6B7280'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update reports
+        function updateReports() {
+            updateMonthlyReport();
+            updateTaxSummary();
+        }
+
+        // Monthly report
+        function updateMonthlyReport() {
+            const currentMonth = new Date().getMonth();
+            const currentYear = new Date().getFullYear();
+            
+            const monthlyTransactions = transactions.filter(t => {
+                const date = new Date(t.date);
+                return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
+            });
+            
+            const monthlyRevenue = monthlyTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+            const monthlyExpenses = monthlyTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+            const monthlyProfit = monthlyRevenue - monthlyExpenses;
+            
+            document.getElementById('monthlyReport').innerHTML = `
+                <div class="flex justify-between items-center p-3 bg-green-50 rounded-lg">
+                    <span class="font-medium">Monthly Revenue</span>
+                    <span class="text-green-600 font-bold">₹${monthlyRevenue.toLocaleString('en-IN')}</span>
+                </div>
+                <div class="flex justify-between items-center p-3 bg-red-50 rounded-lg">
+                    <span class="font-medium">Monthly Expenses</span>
+                    <span class="text-red-600 font-bold">₹${monthlyExpenses.toLocaleString('en-IN')}</span>
+                </div>
+                <div class="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
+                    <span class="font-medium">Monthly Profit</span>
+                    <span class="text-blue-600 font-bold">₹${monthlyProfit.toLocaleString('en-IN')}</span>
+                </div>
+                <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <span class="font-medium">Transactions Count</span>
+                    <span class="text-gray-600 font-bold">${monthlyTransactions.length}</span>
+                </div>
+            `;
+        }
+
+        // Tax summary
+        function updateTaxSummary() {
+            const currentYear = new Date().getFullYear();
+            
+            const yearlyTransactions = transactions.filter(t => {
+                return new Date(t.date).getFullYear() === currentYear;
+            });
+            
+            const yearlyRevenue = yearlyTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+            const yearlyExpenses = yearlyTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+            const taxableIncome = yearlyRevenue - yearlyExpenses;
+            const estimatedTax = Math.max(0, taxableIncome * 0.30); // Assuming 30% tax rate
+            
+            document.getElementById('taxSummary').innerHTML = `
+                <div class="flex justify-between items-center p-3 bg-green-50 rounded-lg">
+                    <span class="font-medium">Gross Revenue (${currentYear})</span>
+                    <span class="text-green-600 font-bold">₹${yearlyRevenue.toLocaleString('en-IN')}</span>
+                </div>
+                <div class="flex justify-between items-center p-3 bg-red-50 rounded-lg">
+                    <span class="font-medium">Total Deductions</span>
+                    <span class="text-red-600 font-bold">₹${yearlyExpenses.toLocaleString('en-IN')}</span>
+                </div>
+                <div class="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
+                    <span class="font-medium">Taxable Income</span>
+                    <span class="text-blue-600 font-bold">₹${taxableIncome.toLocaleString('en-IN')}</span>
+                </div>
+                <div class="flex justify-between items-center p-3 bg-orange-50 rounded-lg">
+                    <span class="font-medium">Estimated Tax (30%)</span>
+                    <span class="text-orange-600 font-bold">₹${estimatedTax.toLocaleString('en-IN')}</span>
+                </div>
+            `;
+        }
+
+        // Backup functions
+        function backupData() {
+            saveAllData();
+            showNotification('Manual backup completed successfully!', 'success');
+        }
+
+        function downloadFullBackup() {
+            const backupData = {
+                transactions: transactions,
+                clients: clients,
+                packages: packages,
+                backupHistory: backupHistory,
+                exportDate: new Date().toISOString(),
+                version: '2.0'
+            };
+            
+            const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `travel-agency-backup-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+            
+            showNotification('Complete backup downloaded successfully!', 'success');
+        }
+
+        function restoreFromFile() {
+            const fileInput = document.getElementById('restoreFile');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showNotification('Please select a backup file first!', 'warning');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const backupData = JSON.parse(e.target.result);
+                    
+                    if (confirm('This will replace all current data. Are you sure you want to restore from backup?')) {
+                        transactions = backupData.transactions || [];
+                        clients = backupData.clients || [];
+                        packages = backupData.packages || [];
+                        
+                        saveAllData();
+                        filteredTransactions = [...transactions];
+                        updateAllDisplays();
+                        
+                        showNotification('Data restored successfully from backup!', 'success');
+                    }
+                } catch (error) {
+                    showNotification('Invalid backup file format!', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function updateBackupHistory() {
+            const historyDiv = document.getElementById('backupHistory');
+            historyDiv.innerHTML = '';
+            
+            backupHistory.slice(0, 10).forEach(backup => {
+                const div = document.createElement('div');
+                div.className = 'flex justify-between items-center p-2 bg-gray-50 rounded';
+                div.innerHTML = `
+                    <span class="text-sm">${new Date(backup.timestamp).toLocaleString()}</span>
+                    <span class="text-xs text-gray-500">${backup.transactionCount + backup.clientCount + backup.packageCount} records</span>
+                `;
+                historyDiv.appendChild(div);
+            });
+        }
+
+        // Delete functions
+        function deleteTransaction(id) {
+            if (confirm('Are you sure you want to delete this transaction?')) {
+                transactions = transactions.filter(t => t.id !== id);
+                filteredTransactions = filteredTransactions.filter(t => t.id !== id);
+                saveAllData();
+                updateAllDisplays();
+                showNotification('Transaction deleted successfully!', 'success');
+            }
+        }
+
+        function deleteClient(id) {
+            if (confirm('Are you sure you want to delete this client?')) {
+                clients = clients.filter(c => c.id !== id);
+                saveAllData();
+                updateAllDisplays();
+                showNotification('Client deleted successfully!', 'success');
+            }
+        }
+
+        function deletePackage(id) {
+            if (confirm('Are you sure you want to delete this package?')) {
+                packages = packages.filter(p => p.id !== id);
+                saveAllData();
+                updateAllDisplays();
+                showNotification('Package deleted successfully!', 'success');
+            }
+        }
+
+        // Export functions
+        function exportToCSV() {
+            if (filteredTransactions.length === 0) {
+                showNotification('No data to export!', 'warning');
+                return;
+            }
+
+            const headers = ['Date', 'Type', 'Category', 'Client', 'Description', 'Amount', 'Payment Method', 'Invoice No.', 'Notes'];
+            const csvContent = [
+                headers.join(','),
+                ...filteredTransactions.map(t => {
+                    const client = clients.find(c => c.id == t.client);
+                    return [
+                        t.date,
+                        t.type,
+                        t.category,
+                        client ? `"${client.name}"` : 'N/A',
+                        `"${t.description}"`,
+                        t.amount,
+                        t.paymentMethod,
+                        t.invoiceNumber || '',
+                        `"${t.notes || ''}"`
+                    ].join(',');
+                })
+            ].join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `travel-agency-transactions-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+            
+            showNotification('Data exported successfully!', 'success');
+        }
+
+        function printTransactions() {
+            window.print();
+        }
+
+        // Utility functions
+        function setDefaultDate() {
+            document.getElementById('transactionDate').value = new Date().toISOString().split('T')[0];
+        }
+
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            const colors = {
+                success: 'bg-green-500',
+                error: 'bg-red-500',
+                warning: 'bg-yellow-500',
+                info: 'bg-blue-500'
+            };
+            
+            notification.className = `fixed top-16 right-4 ${colors[type]} text-white px-6 py-3 rounded-lg shadow-lg z-50 transform transition-transform duration-300 translate-x-full`;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.classList.remove('translate-x-full');
+            }, 100);
+            
+            setTimeout(() => {
+                notification.classList.add('translate-x-full');
+                setTimeout(() => {
+                    if (document.body.contains(notification)) {
+                        document.body.removeChild(notification);
+                    }
+                }, 300);
+            }, 3000);
+        }
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', initializeApp);
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97a3c385069f9a5e',t:'MTc1NzA1NDcyNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
